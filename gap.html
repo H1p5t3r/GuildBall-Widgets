@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guild Ball | Straight-line gap calculator</title>
+<style>body{margin:0;background:#fff}@media(prefers-color-scheme:dark){body{background:#101a22}}</style>
+</head>
+<body>
+<!-- BEGIN GUILD BALL EMBED. Copy this block once inside the body of your page, or embed the entire file in an iframe. -->
+<div id="gb-lanes" class="tabular-nums">
+  <div class="gb-eyebrow">Guild Ball · Straight-line movement</div>
+  <div aria-live="polite" class="gb-summary">
+    <h2 id="gb-needed"></h2>
+    <div id="gb-status" class="text-small"></div>
+  </div>
+  <svg id="gb-field" role="img" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div class="viz-row gb-between">
+    <label class="form-check form-switch"><input type="checkbox" class="form-check-input" id="gb-auto" checked><span class="form-check-label">Use minimum gap</span></label>
+    <button type="button" class="btn" id="gb-play"><span aria-hidden="true">▶</span> Test move</button>
+  </div>
+  <div class="gb-section">
+    <label for="gb-distance" class="form-label gb-between"><span>Edge-to-edge gap</span><output id="gb-size"></output></label>
+    <input type="range" class="form-range" min="0" max="600" value="200" step="1" id="gb-distance">
+  </div>
+  <div class="gb-section">
+    <div id="gb-angle-label" class="gb-between"><span>Approach angle</span><span class="text-small text-muted">0° straight through</span></div>
+    <div role="group" class="gb-angles" aria-labelledby="gb-angle-label">
+      <button type="button" class="btn" data-a="0">0°</button>
+      <button type="button" class="btn" data-a="5">5°</button>
+      <button type="button" class="btn" data-a="15">15°</button>
+      <button type="button" class="btn" data-a="30" aria-pressed="true">30°</button>
+      <button type="button" class="btn" data-a="45">45°</button>
+      <button type="button" class="btn" data-a="60">60°</button>
+    </div>
+  </div>
+  <div class="gb-section gb-bases">
+    <label class="form-label">Left base<select class="form-select" id="gb-left"><option value="30">30 mm</option><option value="40">40 mm</option><option value="50">50 mm</option></select></label>
+    <label class="form-label">Moving base<select class="form-select" id="gb-move"><option value="30">30 mm</option><option value="40" selected>40 mm</option><option value="50">50 mm</option></select></label>
+    <label class="form-label">Right base<select class="form-select" id="gb-right"><option value="30">30 mm</option><option value="40">40 mm</option><option value="50">50 mm</option></select></label>
+  </div>
+</div>
+<style>
+#gb-lanes{--space:var(--font-size-base);color:var(--foreground)}
+#gb-lanes .gb-summary{display:grid;gap:calc(.25 * var(--space))}
+#gb-lanes .gb-between{display:flex;align-items:center;justify-content:space-between;gap:calc(.35 * var(--space));flex-wrap:wrap}
+#gb-lanes .gb-section{margin-top:var(--space)}
+#gb-lanes .gb-angles,#gb-lanes .gb-bases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(.5 * var(--space))}
+#gb-lanes .gb-angles{margin-top:calc(.5 * var(--space));grid-template-columns:repeat(auto-fit,minmax(42px,1fr));gap:calc(.3 * var(--space))}
+#gb-lanes .gb-bases{align-items:end}
+#gb-field{width:100%;display:block;height:305px;height:clamp(240px,75cqi,330px);overflow:hidden}
+#gb-lanes{container-type:inline-size}
+#gb-field text{fill:var(--foreground);text-anchor:middle;dominant-baseline:central;font-weight:500}
+#gb-field .gb-halo{stroke:var(--background);stroke-width:5;stroke-linejoin:round;paint-order:stroke}
+#gb-lanes .gb-bases label{min-width:0}
+@container (max-width:280px){#gb-lanes .gb-angles{grid-template-columns:repeat(3,minmax(0,1fr))}#gb-lanes .gb-bases{grid-template-columns:1fr}}
+
+#gb-lanes{
+ --background:#fff;--foreground:#152936;--dim:#466070;--edge:#b5c7d0;
+ --viz-series-1:#006e9c;--viz-series-2:#b25418;--red:#c92644;
+ --font-size-base:14px;--surface:#f5f8fa;--active:#006992;--active-text:#fff;
+ color-scheme:light;isolation:isolate;
+ width:100%;max-width:730px;margin:0 auto;background:var(--background);
+ padding:clamp(10px,3%,20px);font:500 14px/1.35 system-ui,sans-serif;
+ font-variant-numeric:tabular-nums;text-align:left;
+}
+@media (prefers-color-scheme:dark){
+ #gb-lanes{color-scheme:dark;--background:#101a22;--foreground:#edf4f8;--dim:#b1c4cf;
+ --edge:#435b6a;--surface:#1a2a35;--viz-series-1:#63d1ff;--viz-series-2:#ffb173;
+ --red:#ff6176;--active:#78d4ff;--active-text:#09202c}
+}
+#gb-lanes,#gb-lanes *{box-sizing:border-box}
+#gb-lanes .gb-eyebrow{color:var(--dim);letter-spacing:.065em;font-size:11px;text-transform:uppercase;font-weight:700;margin-bottom:4px}
+#gb-lanes #gb-needed{font:700 clamp(16px,4.9cqi,21px)/1.3 system-ui,sans-serif;letter-spacing:-.02em;color:inherit;margin:0}
+#gb-lanes .text-small{font-size:13px;color:var(--dim)}
+#gb-lanes #gb-status{min-height:20px}
+#gb-lanes .form-check{display:inline-flex;align-items:center;gap:7px;cursor:pointer;min-height:44px}
+#gb-lanes .form-check-input{accent-color:var(--active);width:19px;height:19px;margin:0;cursor:pointer}
+#gb-lanes .btn,#gb-lanes .form-select{
+ font:600 14px/1.2 system-ui,sans-serif;border:1px solid var(--edge);border-radius:8px;min-height:44px;
+ background:var(--surface);color:var(--foreground);cursor:pointer;touch-action:manipulation;
+ padding:6px 4px;margin:0;min-width:0
+}
+#gb-lanes .btn:hover,#gb-lanes .form-select:hover{border-color:var(--active)}
+#gb-lanes :focus-visible{outline:2px solid var(--viz-series-1);outline-offset:2px}
+#gb-lanes #gb-play{padding-inline:12px}
+#gb-lanes .btn[aria-pressed=true],#gb-lanes #gb-play{background:var(--active);color:var(--active-text);border-color:var(--active)}
+#gb-lanes .form-select{display:block;width:100%;margin-top:6px;font-size:16px}
+#gb-lanes .form-range{display:block;accent-color:var(--active);width:100%;height:34px;cursor:pointer;margin:0}
+#gb-lanes #gb-size{font-weight:700;color:var(--viz-series-1)}
+#gb-lanes .gb-bases label{text-align:center}
+#gb-lanes .gb-bases label:nth-child(2){color:var(--viz-series-1)}
+@container (max-width:345px){
+ #gb-lanes .gb-bases label,#gb-lanes .form-check,#gb-lanes .btn{font-size:13px}
+ #gb-lanes #gb-play{padding-inline:7px}
+}
+</style>
+<script>
+(()=>{
+ const root=document.getElementById('gb-lanes'), get=id=>root.querySelector('#gb-'+id);
+ const field=get('field'), auto=get('auto'), dist=get('distance'), choices=[...root.querySelectorAll('[data-a]')];
+ const ink='var(--foreground)', paper='var(--background)', move='var(--viz-series-1)', stop='var(--red)', stationary='var(--viz-series-2)';
+ const mm=25.4, fmt=n=>n.toFixed(2)+'″', ceilGap=g=>Math.ceil(g/mm*100-1e-8)/100;
+ let deg=30, playId=0, run;
+ const el=(tag,attrs,parent=field,txt)=>{
+   const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+   for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);
+   if(txt!==undefined)node.textContent=txt;
+   parent.appendChild(node);return node;
+ };
+ function draw(){
+   cancelAnimationFrame(playId);
+   const w=field.clientWidth,h=field.clientHeight;
+   if(!w||!h)return;
+   const a=+get('left').value/2,b=+get('right').value/2,r=+get('move').value/2;
+   const rad=deg*Math.PI/180,c=Math.cos(rad),s=Math.sin(rad);
+   // Project the center spacing onto the normal to the path.
+   const need=(a+b+2*r)/c-a-b;
+   const gap=auto.checked?need:+dist.value*mm/100;
+   if(auto.checked)dist.value=Math.ceil(gap/mm*100-1e-8);
+   const slack=gap-need, hit=slack< -1e-7,tangent=Math.abs(slack)<1e-7;
+   const limit=gap+1e-8<2*r?null:Math.acos(Math.min(1,(2*r+a+b)/(gap+a+b)))*180/Math.PI;
+   const showGap=auto.checked?'≈ '+(gap/mm).toFixed(3)+'″':fmt(gap/mm);
+   get('needed').textContent='Minimum gap · '+fmt(ceilGap(need))+'  /  '+(Math.ceil(need*10-1e-8)/10).toFixed(1)+' mm';
+   get('status').textContent=tangent?'Just fits · touches both bases along the path':(hit?'Blocked · widen by '+fmt(ceilGap(-slack)):'Clear · '+fmt(Math.floor(slack/mm*100+1e-8)/100)+' extra gap')+'  ·  '+(limit===null?'No angle fits':'Max '+(Math.floor(limit*10+1e-8)/10).toFixed(1)+'°');
+   get('size').textContent=showGap;
+   dist.setAttribute('aria-valuetext',showGap);
+   field.setAttribute('viewBox','0 0 '+w+' '+h);
+   field.replaceChildren();
+   field.setAttribute('aria-label','Top view. '+2*r+' mm base moving at '+deg+' degrees between '+2*a+' and '+2*b+' mm bases with a gap of '+showGap+'. '+get('status').textContent);
+   // Offset the lane so unequal bases have the same clearance.
+   const D=gap+a+b, shift=(a-b)/(2*c);
+   const blocks=[{x:-D/2-shift,r:a,sign:-1},{x:D/2-shift,r:b,sign:1}];
+   let first=Infinity;
+   for(const p of blocks){
+     p.t=p.x*s;
+     p.chord=hit?Math.sqrt(Math.max(0,(p.r+r)**2-(c*p.x)**2)):0;
+     if(hit)first=Math.min(first,p.t-p.chord);
+   }
+   const start=Math.min(-r-14,blocks[0].t-Math.max(r+9,blocks[0].chord+7));
+   const end=Math.max(r+14,blocks[1].t+Math.max(r+9,blocks[1].chord+7));
+   const x0=Math.min(blocks[0].x-a,start*s-r),x1=Math.max(blocks[1].x+b,end*s+r);
+   const y0=Math.min(-a,-b,-end*c-r),y1=Math.max(a,b,-start*c+r);
+   const k=Math.min((w-24)/(x1-x0),(h-28)/(y1-y0));
+   const X=w/2-(x1+x0)*k/2,Y=h/2-(y1+y0)*k/2,R=r*k;
+   const line=(x1,y1,x2,y2,color,width=1,props={},parent=field)=>el('line',{x1,y1,x2,y2,stroke:color,'stroke-width':width,...props},parent);
+   const circle=(cx,cy,r,fill,props={},parent=field)=>el('circle',{cx,cy,r,fill,...props},parent);
+   const label=(x,y,text,cls='',parent=field)=>el('text',{x,y,class:cls},parent,text);
+   const path=(d,props,parent=field)=>el('path',{d,...props},parent);
+   const defs=el('defs',{});
+   const spacing=k*mm;
+   const grid=el('pattern',{id:'gb-inch-grid',patternUnits:'userSpaceOnUse',x:X,y:Y,width:spacing,height:spacing},defs);
+   path('M 0 '+spacing+' V 0 H '+spacing,{fill:'none',stroke:ink,'stroke-width':1,opacity:.14},grid);
+   el('rect',{x:0,y:6,width:w,height:h-12,fill:'url(#gb-inch-grid)'});
+   line(X,Y,X,10,ink,1.2,{'stroke-dasharray':'4 5',opacity:.48});
+   const rot='translate('+X+' '+Y+') rotate('+deg+')';
+   const lane=el('g',{transform:rot});
+   const sy=-start*k,ey=-end*k;
+   const band='M 0 '+sy+' V '+ey;
+   path(band,{fill:'none',stroke:move,'stroke-width':2*R,'stroke-linecap':'round'},el('g',{opacity:.13},lane));
+   for(const side of [-1,1])line(side*R,sy,side*R,ey,move,1.4,{opacity:.85},lane);
+   line(0,sy,0,ey,move,1.6,{'stroke-dasharray':'6 5'},lane);
+   path('M -6 '+(ey+10)+' L 0 '+ey+' L 6 '+(ey+10),{stroke:move,'stroke-width':2.6,fill:'none','stroke-linejoin':'round','stroke-linecap':'round'},lane);
+   const strip=el('clipPath',{id:'gb-corridor'},defs);
+   el('rect',{x:-R,y:ey,width:2*R,height:sy-ey,transform:rot},strip);
+   const hatch=el('pattern',{id:'gb-stripe',width:6,height:6,patternUnits:'userSpaceOnUse',patternTransform:'rotate(35)'},defs);
+   line(0,0,0,6,stop,3,{},hatch);
+   for(const p of blocks){
+     const x=X+p.x*k,rb=p.r*k;
+     circle(x,Y,rb,paper);
+     circle(x,Y,rb,stationary,{'fill-opacity':.17,stroke:stationary,'stroke-width':2});
+     if(rb>19)circle(x,Y,rb-4,'none',{stroke:stationary,opacity:.5});
+     if(hit){
+       circle(x,Y,rb,'url(#gb-stripe)',{'clip-path':'url(#gb-corridor)'});
+       circle(x,Y,rb,'none',{'clip-path':'url(#gb-corridor)',stroke:stop,'stroke-width':3});
+     }
+     label(x,Y,2*p.r,hit?'gb-halo':'');
+     if(tangent)circle(x-p.sign*c*rb,Y-p.sign*s*rb,3.7,move,{stroke:paper,'stroke-width':1.2});
+   }
+   const l=X+(blocks[0].x+a)*k,u=X+(blocks[1].x-b)*k;
+   if(u-l>3){
+     line(l,Y,u,Y,ink,1.3);
+     for(const x of [l,u])line(x,Y-5,x,Y+5,ink,1.6);
+     if(u-l>83)label((l+u)/2,Y,showGap,'gb-halo');
+   }
+   const arcR=Math.min(Y-22,Math.max(33,Math.min(68,Math.max(a,b)*k+14)));
+   if(deg>0){
+     path('M '+X+' '+(Y-arcR)+' A '+arcR+' '+arcR+' 0 0 1 '+(X+s*arcR)+' '+(Y-c*arcR),{fill:'none',stroke:ink,'stroke-width':1.4});
+   }
+   const mid=rad/2,alt=Math.min(Y-14,arcR+16);
+   const ax=deg<20?X-19:X+Math.sin(mid)*alt,ay=Y-Math.cos(mid)*alt;
+   if(ay>7&&Math.hypot(ax-X-end*s*k,ay-Y+end*c*k)>19)label(ax,ay,deg+'°','gb-halo');
+   const man=el('g',{});
+   circle(0,0,R,paper,{},man);
+   circle(0,0,R,move,{'fill-opacity':.29,stroke:move,'stroke-width':2.4},man);
+   if(R>19)circle(0,0,R-4,'none',{stroke:move,opacity:.65},man);
+   label(0,0,2*r,'',man);
+   const place=t=>man.setAttribute('transform','translate('+(X+s*t*k)+' '+(Y-c*t*k)+')');
+   place(start);
+   run=()=>{
+     cancelAnimationFrame(playId);
+     const goal=hit?first:end;
+     const begin=performance.now();
+     const step=now=>{
+       const f=matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.min(1,Math.max(0,(now-begin)/1750));
+       place(start+(goal-start)*(.5-.5*Math.cos(Math.PI*f)));
+       if(f<1)playId=requestAnimationFrame(step);
+     };
+     playId=requestAnimationFrame(step);
+   };
+ }
+ get('play').onclick=()=>run&&run();
+ for(const btn of choices)btn.onclick=()=>{
+   deg=+btn.dataset.a;
+   for(const b of choices)b.setAttribute('aria-pressed',String(btn===b));
+   draw();
+ };
+ for(const id of ['left','right','move','auto'])get(id).onchange=draw;
+ dist.oninput=()=>{auto.checked=false;draw()};
+ if (typeof ResizeObserver === 'function') new ResizeObserver(draw).observe(field);
+ else window.addEventListener('resize',draw);
+ draw();
+})();
+</script>
+<!-- END GUILD BALL EMBED -->
+</body>
+</html>
