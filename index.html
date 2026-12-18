@@ -3,11 +3,45 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Interactive Guild Ball geometry tools for movement gaps, goal runs, body blocking and melee zone avoidance.">
   <title>Guild Ball Widgets</title>
-  <meta http-equiv="refresh" content="0; url=./gap.html">
-  <link rel="canonical" href="https://h1p5t3r.github.io/GuildBall-Widgets/gap.html">
+  <style>
+    :root { color-scheme: light dark; --bg: #f6f8fa; --fg: #183242; --muted: #566773; --panel: #ffffff; --line: #d8e2e9; --accent: #126f78; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #10171d; --fg: #e5edf3; --muted: #adbcc8; --panel: #19232c; --line: #344451; --accent: #7bdbdb; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    main { max-width: 850px; margin: 0 auto; padding: 48px 20px; }
+    h1 { font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.15; margin: 0 0 12px; }
+    .intro { margin: 0 0 30px; color: var(--muted); }
+    nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .widget { display: flex; flex-direction: column; padding: 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: inherit; text-decoration: none; }
+    .widget:hover { border-color: var(--accent); }
+    .widget:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    h2 { font-size: 1.25rem; line-height: 1.3; margin: 0 0 12px; }
+    .widget p { color: var(--muted); margin: 0 0 22px; }
+    .open { margin-top: auto; color: var(--accent); font-weight: 600; }
+    footer { margin-top: 28px; color: var(--muted); font-size: 0.9rem; }
+    footer a { color: var(--accent); text-underline-offset: 3px; }
+    @media (max-width: 580px) { main { padding-top: 30px; } nav { grid-template-columns: 1fr; } }
+  </style>
 </head>
 <body>
-  <a href="./gap.html">Open the Guild Ball movement gap calculator</a>
+  <main>
+    <h1>Guild Ball Widgets</h1>
+    <p class="intro">Move the models. Change the angle. See what the geometry costs.</p>
+    <nav aria-label="Choose a widget">
+      <a class="widget" href="./delta-l.html">
+        <h2>ΔL goal runs</h2>
+        <p>See how much distance a screen adds to a goal run. Compare body blocking with melee zone avoidance.</p>
+        <span class="open">Open goal run widget →</span>
+      </a>
+      <a class="widget" href="./gap.html">
+        <h2>Movement gaps</h2>
+        <p>Find the gap a model needs to pass between two bases at different approach angles.</p>
+        <span class="open">Open gap calculator →</span>
+      </a>
+    </nav>
+    <footer>Unofficial fan-made tools. <a href="https://github.com/H1p5t3r/GuildBall-Widgets">Source and article embeds</a></footer>
+  </main>
 </body>
 </html>
